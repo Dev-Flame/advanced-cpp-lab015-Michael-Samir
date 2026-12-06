@@ -190,3 +190,38 @@ TEST_CASE("Graph vertices and edges remain consistent after complex operations")
     REQUIRE(graph.hasPath("A", "E"));
     REQUIRE((graph.shortestPath("A", "E").size() == 2u || graph.shortestPath("A", "E").size() == 3u));
 }
+
+TEST_CASE("Graph shortest path minimizes weight rather than edge count") {
+    Graph graph;
+    graph.addEdge("A", "D", 20);
+    graph.addEdge("A", "B", 2);
+    graph.addEdge("B", "C", 0);
+    graph.addEdge("C", "D", 3);
+    graph.addEdge("D", "A", 1);
+    REQUIRE(graph.shortestPath("A", "D") == std::vector<std::string>{"A", "B", "C", "D"});
+    REQUIRE(graph.bfs("A") == std::vector<std::string>{"A", "D", "B", "C"});
+    REQUIRE(graph.dfs("A") == std::vector<std::string>{"A", "D", "B", "C"});
+    REQUIRE(graph.shortestPath("B", "B") == std::vector<std::string>{"B"});
+    REQUIRE(graph.shortestPath("missing", "D").empty());
+    REQUIRE(graph.bfs("missing").empty());
+    REQUIRE(graph.dfs("missing").empty());
+    REQUIRE_THROWS_AS(graph.addEdge("X", "Y", -1), std::invalid_argument);
+    REQUIRE_FALSE(graph.containsVertex("X"));
+}
+
+TEST_CASE("Graph removes self-loops and incoming and outgoing weights") {
+    Graph graph;
+    graph.addEdge("A", "A", 0);
+    graph.addEdge("A", "B", 4);
+    graph.addEdge("B", "A", 5);
+    graph.addEdge("C", "A", 6);
+    REQUIRE_FALSE(graph.addEdge("A", "B", 99));
+    REQUIRE(graph.weight("A", "B") == 4);
+    REQUIRE(graph.removeVertex("A"));
+    REQUIRE(graph.edgeCount() == 0);
+    REQUIRE(graph.edges().empty());
+    REQUIRE(graph.neighbors("B").empty());
+    REQUIRE_THROWS_AS(graph.weight("B", "A"), std::out_of_range);
+    REQUIRE(graph.addEdge("A", "B", 7));
+    REQUIRE(graph.weight("A", "B") == 7);
+}
